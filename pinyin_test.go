@@ -225,6 +225,27 @@ func TestFinal(t *testing.T) {
 	}
 }
 
+func TestFallbackToneSymbols(t *testing.T) {
+	for _, tc := range []struct {
+		style int
+		want  string
+	}{
+		{Normal, "【lve/n/m】"},
+		{Tone, "【lüè/ń/ḿ】"},
+		{Tone2, "【lve4/n2/m2】"},
+	} {
+		a := Args{
+			Style: tc.style,
+			Fallback: func(r rune, a Args) []string {
+				return []string{"【lüè/ń/ḿ】"}
+			},
+		}
+		if got := SinglePinyin('!', a); !reflect.DeepEqual(got, []string{tc.want}) {
+			t.Errorf("style %d: expected %q, got %q", tc.style, tc.want, got)
+		}
+	}
+}
+
 func TestFallback(t *testing.T) {
 	hans := "中国人abc"
 	testData := []testCase{

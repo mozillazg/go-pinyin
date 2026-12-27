@@ -3,6 +3,7 @@ package pinyin
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Meta
@@ -44,21 +45,6 @@ var initialArray = strings.Split(
 	"b,p,m,f,d,t,n,l,g,k,h,j,q,x,r,zh,ch,sh,z,c,s",
 	",",
 )
-
-// 所有带声调的字符
-var rePhoneticSymbolSource = func(m map[string]string) string {
-	s := ""
-	for k := range m {
-		s = s + k
-	}
-	return s
-}(phoneticSymbol)
-
-// 匹配带声调字符的正则表达式
-var rePhoneticSymbol = regexp.MustCompile("[" + rePhoneticSymbolSource + "]")
-
-// 匹配使用数字标识声调的字符的正则表达式
-var reTone2 = regexp.MustCompile("([aeoiuvnm])([1-4])$")
 
 // 匹配 Tone2 中标识韵母声调的正则表达式
 var reTone3 = regexp.MustCompile("^([a-z]+)([1-4])([a-z]*)$")
@@ -150,28 +136,43 @@ func handleYW(p string) string {
 	return p
 }
 
+func replaceTone(p string, numbered bool) string {
+	var b strings.Builder
+	start := 0
+	for i, r := range p {
+		if r < utf8.RuneSelf {
+			continue
+		}
+		symbol, ok := phoneticSymbol[string(r)]
+		if !ok {
+			continue
+		}
+		if !numbered {
+			// 映射值是一个 ASCII 字母，后面可能跟一个声调数字，如 ü → v、ǚ → v3。
+			symbol = symbol[:1]
+		}
+		b.WriteString(p[start:i])
+		b.WriteString(symbol)
+		start = i + utf8.RuneLen(r)
+	}
+	if start == 0 {
+		return p
+	}
+	b.WriteString(p[start:])
+	return b.String()
+}
+
 func toFixed(p string, a Args) string {
 	if a.Style == Initials {
 		return initial(p)
 	}
-	origP := p
-
-	// 替换拼音中的带声调字符
-	py := rePhoneticSymbol.ReplaceAllStringFunc(p, func(m string) string {
-		symbol, _ := phoneticSymbol[m]
-		switch a.Style {
-		// 不包含声调
-		case Normal, FirstLetter, Finals:
-			// 去掉声调: a1 -> a
-			m = reTone2.ReplaceAllString(symbol, "$1")
-		case Tone2, FinalsTone2, Tone3, FinalsTone3:
-			// 返回使用数字标识声调的字符
-			m = symbol
-		default:
-			// 声调在头上
-		}
-		return m
-	})
+	py := p
+	switch a.Style {
+	case Normal, FirstLetter, Finals:
+		py = replaceTone(p, false)
+	case Tone2, FinalsTone2, Tone3, FinalsTone3:
+		py = replaceTone(p, true)
+	}
 
 	switch a.Style {
 	// 将声调移动到最后
@@ -186,7 +187,7 @@ func toFixed(p string, a Args) string {
 	case Finals, FinalsTone, FinalsTone2, FinalsTone3:
 		// 转换为 []rune unicode 编码用于获取第一个拼音字符
 		// 因为 string 是 utf-8 编码不方便获取第一个拼音字符
-		rs := []rune(origP)
+		rs := []rune(p)
 		switch string(rs[0]) {
 		// 因为鼻音没有声母所以不需要去掉声母部分
 		case "ḿ", "ń", "ň", "ǹ":
