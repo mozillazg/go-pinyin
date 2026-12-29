@@ -3,6 +3,7 @@ package pinyin
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Meta
@@ -135,17 +136,26 @@ func final(p string) string {
 
 // 处理 y, w
 func handleYW(p string) string {
-	// 特例 y/w
-	if strings.HasPrefix(p, "yu") {
-		p = "v" + p[2:] // yu -> v
-	} else if strings.HasPrefix(p, "yi") {
-		p = p[1:] // yi -> i
-	} else if strings.HasPrefix(p, "y") {
-		p = "i" + p[1:] // y -> i
-	} else if strings.HasPrefix(p, "wu") {
-		p = p[1:] // wu -> u
-	} else if strings.HasPrefix(p, "w") {
-		p = "u" + p[1:] // w -> u
+	if strings.HasPrefix(p, "y") {
+		rest := p[1:]
+		r, size := utf8.DecodeRuneInString(rest)
+		if strings.ContainsRune("iīíǐì", r) {
+			return rest // yín -> ín
+		}
+		if r == 'u' {
+			return "v" + rest[size:] // yuan -> van
+		}
+		if v, ok := finalExceptionsMap[string(r)]; ok {
+			return v + rest[size:] // yùn -> ǜn
+		}
+		return "i" + rest
+	}
+	if strings.HasPrefix(p, "w") {
+		rest := p[1:]
+		if strings.IndexAny(rest, "uūúǔù") == 0 {
+			return rest // wǔ -> ǔ
+		}
+		return "u" + rest
 	}
 	return p
 }

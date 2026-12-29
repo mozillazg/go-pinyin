@@ -316,6 +316,12 @@ func TestUpdated(t *testing.T) {
 		{"万", Args{Style: Tone2}, [][]string{{"wa4n"}}},
 		{"万", Args{Style: Tone3}, [][]string{{"wan4"}}},
 		{"万", Args{Style: Finals}, [][]string{{"uan"}}},
+		// yi、wu、yu 的元音带调时也应还原为对应的韵母
+		{"文武", Args{Style: FinalsTone}, [][]string{{"uén"}, {"ǔ"}}},
+		{"衣银影", Args{Style: FinalsTone}, [][]string{{"ī"}, {"ín"}, {"ǐng"}}},
+		{"鱼雨运", Args{Style: FinalsTone}, [][]string{{"ǘ"}, {"ǚ"}, {"ǜn"}}},
+		{"银武运", Args{Style: FinalsTone2}, [][]string{{"i2n"}, {"u3"}, {"v4n"}}},
+		{"银武运", Args{Style: FinalsTone3}, [][]string{{"in2"}, {"u3"}, {"vn4"}}},
 		// ju, qu, xu 的韵母应该是 v
 		{"具", Args{Style: FinalsTone}, [][]string{{"ǜ"}}},
 		{"具", Args{Style: FinalsTone2}, [][]string{{"v4"}}},
