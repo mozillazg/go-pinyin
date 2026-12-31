@@ -29,6 +29,28 @@ $ pinyin 中国人
 zhōng guó rén
 ```
 
+用 `-s` 指定拼音风格。例如，在每个音节末尾用数字标注声调：
+
+```
+$ pinyin -s zhao4 中国人
+zhong1 guo2 ren2
+```
+
+`-s` 的取值以“赵”的拼音为例。命令行默认使用 `zh4ao`，而 Go 的 `pinyin.NewArgs()` 默认使用 `pinyin.Normal`。
+
+| `-s` 的值 | Go 中的 `Args.Style` | “赵”的输出 |
+| --- | --- | --- |
+| `zhao` | `pinyin.Normal` | `zhao` |
+| `zh4ao` | `pinyin.Tone` | `zhào` |
+| `zha4o` | `pinyin.Tone2` | `zha4o` |
+| `zhao4` | `pinyin.Tone3` | `zhao4` |
+| `zh` | `pinyin.Initials` | `zh` |
+| `z` | `pinyin.FirstLetter` | `z` |
+| `ao` | `pinyin.Finals` | `ao` |
+| `4ao` | `pinyin.FinalsTone` | `ào` |
+| `a4o` | `pinyin.FinalsTone2` | `a4o` |
+| `ao4` | `pinyin.FinalsTone3` | `ao4` |
+
 
 Documentation
 --------------
